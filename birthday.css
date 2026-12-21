@@ -9,6 +9,8 @@
    ============================================================ */
 
 :root{
+  /* room the floating player takes at the bottom (card + its margin) */
+  --player-space: 162px;
   /* --- warm paper (Act 1 + the tree's dawn) --- */
   --paper-0:  #fff6ee;
   --paper-1:  #f9e2d2;
@@ -183,7 +185,7 @@ body{
 
 /* ---- the draw / release hint ---- */
 .hero__hint{
-  position:absolute; bottom:8.5%; left:0; right:0;
+  position:absolute; bottom:calc(var(--player-space) + 10px); left:0; right:0;
   text-align:center;
   font-family:"Cormorant Garamond", Georgia, serif;
   font-weight:600; font-style:italic;
@@ -258,7 +260,7 @@ body{
   position:absolute; inset:0;
   display:flex; flex-direction:column; justify-content:center; align-items:center;
   gap:clamp(4px,1.2vw,12px);
-  padding:0 6vw; text-align:center;
+  padding:0 6vw var(--player-space); text-align:center;   /* centred in the space above the player */
   will-change:transform;
 }
 .kEyebrow{
@@ -471,6 +473,179 @@ body{
 .replay svg{ opacity:.8; }
 
 /* ============================================================
+   THE PLAYER — floating glass, colours follow the film
+   ============================================================ */
+/* registered so the theme colours cross-fade instead of snapping */
+@property --pl-glass  { syntax:'<color>'; inherits:true; initial-value:rgba(255,255,255,.3); }
+@property --pl-edge   { syntax:'<color>'; inherits:true; initial-value:rgba(255,255,255,.6); }
+@property --pl-ink    { syntax:'<color>'; inherits:true; initial-value:#a8264f; }
+@property --pl-muted  { syntax:'<color>'; inherits:true; initial-value:rgba(168,38,79,.26); }
+@property --pl-accent { syntax:'<color>'; inherits:true; initial-value:#e2386a; }
+@property --pl-btn-ink{ syntax:'<color>'; inherits:true; initial-value:#fff; }
+@property --pl-shadow { syntax:'<color>'; inherits:true; initial-value:rgba(150,40,70,.24); }
+
+.player{
+  /* Act 1 — cream field: rose glass */
+  --pl-glass: rgba(255,255,255,.30);
+  --pl-edge:  rgba(255,255,255,.70);
+  --pl-ink:   #a8264f;
+  --pl-muted: rgba(168,38,79,.24);
+  --pl-accent:#e2386a;
+  --pl-btn-ink:#fff;
+  --pl-shadow:rgba(150,40,70,.26);
+
+  position:absolute; left:50%; bottom:max(14px, env(safe-area-inset-bottom));
+  z-index:10;
+  width:min(360px, 88vw);
+  padding:14px 18px 12px;
+  border-radius:26px;
+  color:var(--pl-ink);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,0) 46%),
+    var(--pl-glass);
+  border:1px solid var(--pl-edge);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.55),
+    inset 0 -1px 0 rgba(255,255,255,.12),
+    0 22px 44px -16px var(--pl-shadow),
+    0 4px 14px -6px var(--pl-shadow);
+  backdrop-filter:blur(18px) saturate(165%);
+  -webkit-backdrop-filter:blur(18px) saturate(165%);
+  transform:translateX(-50%);
+  animation:plFloat 6s ease-in-out infinite;
+  transition:--pl-glass 1.2s ease, --pl-edge 1.2s ease, --pl-ink 1.2s ease, --pl-muted 1.2s ease,
+             --pl-accent 1.2s ease, --pl-btn-ink 1.2s ease, --pl-shadow 1.2s ease;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none; -webkit-user-select:none;
+}
+/* Acts 2–3 — over the rose flood + cinema bars: cream glass, gold accent */
+.player[data-theme="rose"]{
+  --pl-glass: rgba(255,236,240,.13);
+  --pl-edge:  rgba(255,255,255,.38);
+  --pl-ink:   #fff3ea;
+  --pl-muted: rgba(255,243,234,.28);
+  --pl-accent:#ffcf6a;
+  --pl-btn-ink:#9d0f3e;
+  --pl-shadow:rgba(40,0,16,.5);
+}
+/* Act 4 — the blossom tree at dawn: warm cream glass, deep rose ink */
+.player[data-theme="tree"]{
+  --pl-glass: rgba(255,248,240,.40);
+  --pl-edge:  rgba(255,255,255,.78);
+  --pl-ink:   #7a2f45;
+  --pl-muted: rgba(122,47,69,.22);
+  --pl-accent:#d4235c;
+  --pl-btn-ink:#fff;
+  --pl-shadow:rgba(170,90,60,.30);
+}
+@keyframes plFloat{
+  0%,100%{ transform:translateX(-50%) translateY(0); }
+  50%    { transform:translateX(-50%) translateY(-5px); }
+}
+
+/* waveform — played bars take the accent, the rest stay muted */
+.player__wave{
+  display:flex; align-items:center; justify-content:space-between;
+  height:34px; margin:0 2px 6px; cursor:pointer;
+}
+.player__wave i{
+  display:block; width:3px; height:calc(var(--h) * 100%);
+  border-radius:3px; background:var(--pl-muted);
+  transform-origin:50% 50%;
+  transition:background .25s ease;
+}
+.player__wave i.on{ background:var(--pl-accent); }
+.player.is-playing .player__wave i{
+  animation:plBar var(--d) ease-in-out var(--dl) infinite alternate;
+}
+@keyframes plBar{ from{ transform:scaleY(1); } to{ transform:scaleY(.42); } }
+
+/* seek bar */
+.player__seek{
+  -webkit-appearance:none; appearance:none;
+  display:block; width:100%; height:18px; margin:0; background:transparent; cursor:pointer;
+  --p:0%;
+}
+.player__seek::-webkit-slider-runnable-track{
+  height:4px; border-radius:4px;
+  background:linear-gradient(90deg, var(--pl-ink) var(--p), var(--pl-muted) var(--p));
+}
+.player__seek::-moz-range-track{ height:4px; border-radius:4px; background:var(--pl-muted); }
+.player__seek::-moz-range-progress{ height:4px; border-radius:4px; background:var(--pl-ink); }
+.player__seek::-webkit-slider-thumb{
+  -webkit-appearance:none; appearance:none;
+  width:14px; height:14px; margin-top:-5px; border-radius:50%;
+  background:var(--pl-ink); border:2px solid rgba(255,255,255,.85);
+  box-shadow:0 2px 6px var(--pl-shadow);
+}
+.player__seek::-moz-range-thumb{
+  width:12px; height:12px; border-radius:50%;
+  background:var(--pl-ink); border:2px solid rgba(255,255,255,.85);
+}
+.player__seek:focus-visible{ outline:none; }
+.player__seek:focus-visible::-webkit-slider-thumb{ box-shadow:0 0 0 4px var(--pl-muted); }
+
+/* controls: time · play/pause · loop */
+.player__row{
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
+  margin-top:4px;
+}
+.player__time{
+  justify-self:start;
+  font:600 12px/1 "Cormorant Garamond", Georgia, serif; letter-spacing:.06em;
+  font-variant-numeric:tabular-nums; opacity:.85;
+}
+.player__play, .player__loop{
+  -webkit-appearance:none; appearance:none; border:0; padding:0; margin:0;
+  cursor:pointer; color:inherit; background:none;
+  display:grid; place-items:center;
+}
+.player__play{
+  width:46px; height:46px; border-radius:50%;
+  color:var(--pl-btn-ink);
+  background:var(--pl-accent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 8px 18px -6px var(--pl-shadow);
+  transition:transform .2s ease;
+}
+.player__play:hover{ transform:scale(1.06); }
+.player__play:active{ transform:scale(.94); }
+.player__play svg{ width:22px; height:22px; grid-area:1/1; }
+.player__play .ic-pause{ display:none; }
+.player.is-playing .player__play .ic-play{ display:none; }
+.player.is-playing .player__play .ic-pause{ display:block; }
+/* never started (autoplay was blocked): a soft pulse invites the first tap */
+.player.is-waiting .player__play{ animation:plPulse 1.8s ease-in-out infinite; }
+@keyframes plPulse{
+  0%,100%{ box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 0 0 0 var(--pl-muted); }
+  50%    { box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 0 0 9px rgba(255,255,255,0); }
+}
+.player__loop{
+  justify-self:end; position:relative;
+  width:40px; height:40px; border-radius:50%;
+  color:var(--pl-ink); opacity:.45;
+  transition:opacity .25s ease, background .25s ease, color .25s ease;
+}
+.player__loop svg{ width:21px; height:21px; }
+.player__loop[aria-pressed="true"]{ opacity:1; color:var(--pl-accent); background:var(--pl-muted); }
+.player__once{
+  position:absolute; top:12px; left:50%; transform:translateX(-50%);
+  font:700 8.5px/1 system-ui, sans-serif;
+}
+.player__loop[aria-pressed="true"] .player__once{ display:none; }
+.player__play:focus-visible, .player__loop:focus-visible{ outline:2px solid var(--pl-ink); outline-offset:3px; }
+
+@media (max-width: 420px){
+  :root{ --player-space: 150px; }
+  .player{ padding:12px 14px 10px; border-radius:22px; }
+  .player__wave{ height:28px; }
+  .player__play{ width:42px; height:42px; }
+}
+/* tall screens: lift the replay button clear of the player */
+@media (max-aspect-ratio: 6/5){
+  .replay{ bottom:calc(var(--player-space) + 14px); }
+}
+
+/* ============================================================
    THE LENS — grain + vignette over every act
    ============================================================ */
 .grade{ position:absolute; inset:0; z-index:9; pointer-events:none; }
@@ -495,4 +670,6 @@ body{
   .wish.is-in .wish__hero{ animation:none; }
   .wish.is-in .wish__heroWrap::before{ animation:none; opacity:.9; }
   .wish.is-in .wish__heroWrap::after{ animation:none; opacity:0; }
+  .player{ animation:none; }
+  .player.is-playing .player__wave i, .player.is-waiting .player__play{ animation:none; }
 }

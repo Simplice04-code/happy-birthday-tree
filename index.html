@@ -218,6 +218,24 @@
       Again
     </button>
 
+    <!-- THE PLAYER — a floating glass card for the soundtrack. Its colours
+         follow the film (data-theme: hero → rose → tree). -->
+    <div class="player" id="player" data-theme="hero" role="group" aria-label="Music player">
+      <div class="player__wave" id="plWave" aria-hidden="true"></div>
+      <input class="player__seek" id="plSeek" type="range" min="0" max="1000" value="0" step="1" aria-label="Song position" />
+      <div class="player__row">
+        <span class="player__time" id="plTime" aria-live="off">0:00</span>
+        <button class="player__play" id="plPlay" type="button" aria-label="Play">
+          <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" fill="currentColor"/></svg>
+          <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.4" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.4" fill="currentColor"/></svg>
+        </button>
+        <button class="player__loop" id="plLoop" type="button" aria-pressed="true" aria-label="Loop is on. Switch to play once" title="Loop on">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3.5 3.5L17 9.5M20.5 6H8a4.5 4.5 0 0 0-4.5 4.5v1M7 21.5L3.5 18 7 14.5M3.5 18H16a4.5 4.5 0 0 0 4.5-4.5v-1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="player__once" aria-hidden="true">1</span>
+        </button>
+      </div>
+    </div>
+
     <!-- One lens over the whole film: vignette + fine grain. -->
     <div class="grade" aria-hidden="true">
       <div class="grade__vignette"></div>

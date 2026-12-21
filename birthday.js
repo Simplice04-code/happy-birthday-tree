@@ -248,7 +248,9 @@ function barkGrad(x1, y1, x2, y2, depth){
 function fitWish(){
   const wide = W / H > 1.2;
   const top = wishEl.offsetTop;
-  const avail = wide ? H * 0.94 - top : H * 0.5 - top;
+  const pl = $('player');
+  const plTop = pl && !pl.hidden ? pl.getBoundingClientRect().top - canvas.getBoundingClientRect().top - 14 : H;
+  const avail = wide ? Math.min(H * 0.94, plTop) - top : H * 0.5 - top;
   let lo = 10, hi = wide ? 48 : 26;
   for (let i = 0; i < 12; i++){
     const mid = (lo + hi) / 2;
@@ -561,6 +563,7 @@ function drawFinal(){
   for (let i = 0; i < 40; i++){ const h = hearts[(Math.random() * hearts.length) | 0]; if (h) rested.push({ x: clamp(h.x + rand(-W * 0.3, W * 0.3), 6, W - 6), y: groundY + rand(-6, H * 0.05), box: h.box * 0.5, idx: h.idx, rot: rand(0, 6.28), a: 0.85 }); }
   drawRested(); drawFloaters(99, 0, true);
   showWish(true);
+  setPlayerTheme('tree');
   window.bdayDone = true;
 }
 
@@ -618,11 +621,11 @@ function applyNock(){
   strL.setAttribute('y2', y); strR.setAttribute('y2', y); serving.setAttribute('cy', y);
 }
 
-function refreshRig(){
+function refreshRig(liftPx = 0){
   // the grip is anchored here, and the heart sits at its layout centre (33% down,
   // centred) — using the layout point, not a live rect, keeps the aim steady even
   // while the heart is scaling in.
-  const gripX = W * 0.24, gripY = H * 0.76;
+  const gripX = W * 0.24, gripY = H * 0.76 - liftPx;
   const heartX = W * 0.5, heartY = H * 0.33;
   // rotation so local "up" (0,-1) maps to the grip→heart direction
   const aimRad = Math.atan2(heartX - gripX, gripY - heartY);
@@ -653,6 +656,15 @@ function refreshRig(){
   gsap.set(arrow, { x: arrowBaseX, y: arrowBaseY });
   maxDraw = Math.min(bR.height * 0.72, H * 0.16, 132);
   curDraw = 0;
+
+  // keep the whole bow above the "pull & release" hint and the floating
+  // player (lift once, then re-aim)
+  const pl = $('player');
+  if (!liftPx && pl && !pl.hidden){
+    const floor = Math.min(pl.getBoundingClientRect().top, hint.getBoundingClientRect().top) - 10;
+    const overlap = bow.getBoundingClientRect().bottom - floor;
+    if (overlap > 0) refreshRig(overlap);
+  }
 }
 
 function setDraw(d){
@@ -808,6 +820,11 @@ function buildFilm(m){
   t.fromTo(camera, { scale: 1.0, yPercent: 0 }, { scale: 1.09, yPercent: -1.6, duration: 2.6 + HOLD, ease: 'none' }, 1.38)
    .fromTo(fgrid, { xPercent: 0, yPercent: 0 }, { xPercent: -2.2, yPercent: -1.5, duration: 2.6 + HOLD, ease: 'none' }, 1.38);
 
+  // the music player's colours follow the scene
+  t.call(setPlayerTheme, ['hero'], 0)
+   .call(setPlayerTheme, ['rose'], 1.0)
+   .call(setPlayerTheme, ['tree'], 3.42 + HOLD);
+
   // beat markers for the recorder's soundtrack (no-ops off ?record)
   t.call(cue, ['hit'], 0.26)
    .call(cue, ['flood'], 1.00)
@@ -924,6 +941,7 @@ function resetAll(){
   gsap.set(field, { autoAlpha: 0 });
   gsap.set(arrow, { opacity: 1, scaleY: 1 });
   played = false;
+  setPlayerTheme('hero');
   enter();
 }
 
@@ -933,8 +951,9 @@ function resetAll(){
    touch / click / key (at the latest, when they grab the bow).
    ============================================================ */
 const song = $('song');
-function startSong(){
+function startSong(e){
   if (!song || !song.paused) return;
+  if (e && e.target && e.target.closest && e.target.closest('#player')) return;   // the player handles its own taps
   song.volume = 0.8;
   const p = song.play();
   if (p && p.catch) p.catch(() => {});
@@ -944,6 +963,86 @@ if (song && !isRecord){
   UNLOCK.forEach((ev) => window.addEventListener(ev, startSong, { capture: true, passive: true }));
   song.addEventListener('playing', () => UNLOCK.forEach((ev) => window.removeEventListener(ev, startSong, true)), { once: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startSong); else startSong();
+}
+
+/* ============================================================
+   THE PLAYER — floating glass: waveform, seek, play/pause, loop/once
+   ============================================================ */
+const player = $('player');
+const plWave = $('plWave'), plSeek = $('plSeek'), plTime = $('plTime');
+const plPlay = $('plPlay'), plLoop = $('plLoop');
+const BARS = 34;
+const barEls = [];
+function setPlayerTheme(name){ if (player) player.dataset.theme = name; }
+
+function fmt(sec){
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  return m + ':' + String(s).padStart(2, '0');
+}
+function buildWave(){
+  // a fixed, song-like silhouette: louder through the middle, never flat
+  for (let i = 0; i < BARS; i++){
+    const x = i / (BARS - 1);
+    const env = 0.45 + 0.55 * Math.sin(Math.PI * x);
+    const h = clamp(0.28 + env * (0.35 + 0.65 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.63))), 0.22, 1);
+    const b = document.createElement('i');
+    b.style.setProperty('--h', h.toFixed(3));
+    b.style.setProperty('--d', (0.42 + ((i * 37) % 23) / 40).toFixed(2) + 's');
+    b.style.setProperty('--dl', (-((i * 53) % 17) / 20).toFixed(2) + 's');
+    plWave.appendChild(b); barEls.push(b);
+  }
+}
+let lastLit = -1;
+function paintProgress(){
+  const d = song.duration, t = song.currentTime;
+  const p = d > 0 ? t / d : 0;
+  if (document.activeElement !== plSeek || !seeking) plSeek.value = Math.round(p * 1000);
+  plSeek.style.setProperty('--p', (plSeek.value / 10) + '%');
+  const lit = Math.round((plSeek.value / 1000) * BARS);
+  if (lit !== lastLit){ barEls.forEach((b, i) => b.classList.toggle('on', i < lit)); lastLit = lit; }
+  plTime.textContent = fmt(seeking ? (plSeek.value / 1000) * (d || 0) : t) + ' / ' + fmt(d);
+}
+let plRAF = 0;
+function plTick(){ paintProgress(); plRAF = song.paused ? 0 : requestAnimationFrame(plTick); }
+function syncPlayState(){
+  const on = !song.paused && !song.ended;
+  player.classList.toggle('is-playing', on);
+  if (on) player.classList.remove('is-waiting');
+  plPlay.setAttribute('aria-label', on ? 'Pause' : 'Play');
+  if (on && !plRAF) plRAF = requestAnimationFrame(plTick);
+  paintProgress();
+}
+function syncLoop(){
+  plLoop.setAttribute('aria-pressed', String(song.loop));
+  plLoop.setAttribute('aria-label', song.loop ? 'Loop is on. Switch to play once' : 'Plays once. Switch to loop');
+  plLoop.title = song.loop ? 'Loop on' : 'Play once';
+}
+let seeking = false;
+function seekTo(frac){
+  if (song.duration > 0) song.currentTime = clamp(frac, 0, 1) * song.duration;
+  paintProgress();
+}
+
+if (player && song && !isRecord){
+  buildWave();
+  player.classList.add('is-waiting');
+  plPlay.addEventListener('click', () => {
+    if (song.paused || song.ended){ const p = song.play(); if (p && p.catch) p.catch(() => {}); }
+    else song.pause();
+  });
+  plLoop.addEventListener('click', () => { song.loop = !song.loop; syncLoop(); });
+  plSeek.addEventListener('input', () => { seeking = true; paintProgress(); });
+  plSeek.addEventListener('change', () => { seeking = false; seekTo(plSeek.value / 1000); });
+  plWave.addEventListener('click', (e) => {
+    const r = plWave.getBoundingClientRect();
+    seekTo((e.clientX - r.left) / r.width);
+  });
+  ['play', 'playing', 'pause', 'ended'].forEach((ev) => song.addEventListener(ev, syncPlayState));
+  ['loadedmetadata', 'durationchange', 'timeupdate', 'seeked'].forEach((ev) => song.addEventListener(ev, paintProgress));
+  syncLoop(); syncPlayState();
+} else if (player){
+  player.hidden = true;
 }
 
 /* ============================================================
