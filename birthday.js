@@ -242,15 +242,49 @@ function barkGrad(x1, y1, x2, y2, depth){
   return g;
 }
 
+/* Grow the message block's type until it fills its space: on wide screens
+   the whole left column, down to just above the bottom edge; on tall ones
+   the top ~half, leaving the lower half for the tree. */
+function fitWish(){
+  const wide = W / H > 1.2;
+  const top = wishEl.offsetTop;
+  const avail = wide ? H * 0.94 - top : H * 0.5 - top;
+  let lo = 10, hi = wide ? 48 : 26;
+  for (let i = 0; i < 12; i++){
+    const mid = (lo + hi) / 2;
+    wishEl.style.fontSize = mid + 'px';
+    // measure the text itself (scrollHeight would include the glow behind it)
+    const last = wishEl.lastElementChild;
+    if (last.offsetTop + last.offsetHeight <= avail) lo = mid; else hi = mid;
+  }
+  wishEl.style.fontSize = lo.toFixed(2) + 'px';
+}
+
 function buildScene(){
+  fitWish();
   branches = []; hearts = []; petals = []; rested = []; twinkles = []; orbs = []; floaters = [];
   buildHeartPoly();
 
+  // The heart crown is laid out around the wish text (top-left), so the
+  // message never sits on the blossoms: beside it on wide screens, below it
+  // on tall ones. The wish box has layout even while hidden.
   const wide = W / H > 1.2;
-  cx = W * (wide ? 0.57 : 0.5);
-  cy = H * (wide ? 0.37 : 0.38);
-  ry = Math.min(H * (wide ? 0.33 : 0.33), W * 0.34);
-  rx = ry * 1.16;
+  const wr = wishEl.getBoundingClientRect();
+  const cr = canvas.getBoundingClientRect();
+  const minR = Math.min(W, H) * 0.14;
+  if (wide){
+    const L = (wr.right - cr.left) + W * 0.035, R = W * 0.975;
+    ry = Math.max(minR, Math.min(H * 0.33, W * 0.34, (R - L) / 2 / 1.16));
+    rx = ry * 1.16;
+    cx = Math.min(W - rx - W * 0.02, (L + R) / 2);
+    cy = H * 0.40;
+  } else {
+    const top = (wr.bottom - cr.top) + H * 0.025, bot = H * 0.86;
+    ry = Math.max(minR, Math.min(H * 0.33, W * 0.36, (bot - top) / 2));
+    rx = ry * 1.16;
+    cx = W * 0.5;
+    cy = Math.max(top + ry, H * 0.38);
+  }
   groundY = H * 0.93;
 
   bgGrad = ctx.createLinearGradient(0, 0, 0, H);
@@ -576,7 +610,7 @@ function buildMotes(){
 const tip = $('tip');
 let svgScale = 1, arrowBaseX = 0, arrowBaseY = 0, maxDraw = 120, curDraw = 0;
 let pullUX = 0, pullUY = 1;                               // screen unit: string pull-back
-const REST_NOCK = 96;                                    // string nock, in bow viewBox units
+const REST_NOCK = 232;                                   // string nock, in bow viewBox units
 const nockProxy = { val: REST_NOCK };
 
 function applyNock(){
@@ -606,7 +640,7 @@ function refreshRig(){
   const rR = arrow.getBoundingClientRect();
   svgScale = bR.width / 460;
   const gripLX = (bR.left - aR.left) + 0.5 * bR.width;
-  const gripLY = (bR.top  - aR.top ) + (240 / 300) * bR.height;   // grip ~y240 in viewBox
+  const gripLY = (bR.top  - aR.top ) + (50 / 300) * bR.height;    // grip ~y50 in viewBox (bow faces the target)
   const nockLX = (sR.left - aR.left) + 0.5 * sR.width;
   const nockLY = (sR.top  - aR.top ) + 0.5 * sR.height;
   arrowBaseX = nockLX - ((rR.left - aR.left) + 0.5 * rR.width);
@@ -701,6 +735,11 @@ function shotGeom(){
   };
 }
 
+/* how much longer the rose "Happy Birthday" card holds before the gold bloom
+   hands off to the tree — it is fully written by ~3.2 s, so this keeps it
+   readable for a little over 5 s. */
+const HOLD = 4.9;
+
 let filmTL = null;
 function buildFilm(m){
   const t = gsap.timeline({
@@ -766,15 +805,15 @@ function buildFilm(m){
   // duration matched to when the bloom covers (3.98) — a longer push used to
   // keep the timeline (and a white bloom) alive after the tree should already
   // be growing, which read as dead time before the tree appeared.
-  t.fromTo(camera, { scale: 1.0, yPercent: 0 }, { scale: 1.07, yPercent: -1.3, duration: 2.6, ease: 'none' }, 1.38)
-   .fromTo(fgrid, { xPercent: 0, yPercent: 0 }, { xPercent: -1.5, yPercent: -1.0, duration: 2.6, ease: 'none' }, 1.38);
+  t.fromTo(camera, { scale: 1.0, yPercent: 0 }, { scale: 1.09, yPercent: -1.6, duration: 2.6 + HOLD, ease: 'none' }, 1.38)
+   .fromTo(fgrid, { xPercent: 0, yPercent: 0 }, { xPercent: -2.2, yPercent: -1.5, duration: 2.6 + HOLD, ease: 'none' }, 1.38);
 
   // beat markers for the recorder's soundtrack (no-ops off ?record)
   t.call(cue, ['hit'], 0.26)
    .call(cue, ['flood'], 1.00)
    .call(cue, ['wish'], 1.68)
    .call(cue, ['wish2'], 2.06)
-   .call(cue, ['bloom'], 3.42);
+   .call(cue, ['bloom'], 3.42 + HOLD);
 
   // cinema bars ease into a letterbox
   t.to(barTop, { yPercent: 0, duration: 0.6, ease: 'power2.out' }, 1.5)
@@ -788,10 +827,10 @@ function buildFilm(m){
    .to(kSub, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 2.74);
 
   // --- the handoff bloom -----------------------------------------------------
-  t.to(barTop, { yPercent: -100, duration: 0.5, ease: 'power2.in' }, 3.32)
-   .to(barBot, { yPercent: 100, duration: 0.5, ease: 'power2.in' }, 3.32)
-   .set(bloom, { autoAlpha: 1 }, 3.42)
-   .fromTo(bloom, { scale: 0.02 }, { scale: m.bloomScale, duration: 0.58, ease: 'power2.in' }, 3.42);
+  t.to(barTop, { yPercent: -100, duration: 0.5, ease: 'power2.in' }, 3.32 + HOLD)
+   .to(barBot, { yPercent: 100, duration: 0.5, ease: 'power2.in' }, 3.32 + HOLD)
+   .set(bloom, { autoAlpha: 1 }, 3.42 + HOLD)
+   .fromTo(bloom, { scale: 0.02 }, { scale: m.bloomScale, duration: 0.58, ease: 'power2.in' }, 3.42 + HOLD);
 
   return t;
 }
@@ -889,6 +928,25 @@ function resetAll(){
 }
 
 /* ============================================================
+   SOUNDTRACK — plays from the moment the page is ready. Browsers may block
+   sound before the visitor interacts; if so it starts on the very first
+   touch / click / key (at the latest, when they grab the bow).
+   ============================================================ */
+const song = $('song');
+function startSong(){
+  if (!song || !song.paused) return;
+  song.volume = 0.8;
+  const p = song.play();
+  if (p && p.catch) p.catch(() => {});
+}
+const UNLOCK = ['pointerdown', 'touchstart', 'keydown', 'click'];
+if (song && !isRecord){
+  UNLOCK.forEach((ev) => window.addEventListener(ev, startSong, { capture: true, passive: true }));
+  song.addEventListener('playing', () => UNLOCK.forEach((ev) => window.removeEventListener(ev, startSong, true)), { once: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startSong); else startSong();
+}
+
+/* ============================================================
    SIZING + BOOT
    ============================================================ */
 function resize(){
@@ -915,6 +973,8 @@ resize();
 
 if (reduceMotion){
   drawFinal();
+  // re-lay the tree once the real fonts have sized the message box
+  document.fonts && document.fonts.ready.then(() => drawFinal());
 } else {
   buildMotes();
   document.fonts && document.fonts.ready.then(() => { refreshRig(); setDraw(0); });

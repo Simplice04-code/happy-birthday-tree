@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Happy Birthday ♥ — a little film</title>
+  <title>Happy Birthday My Love ♥ </title>
   <meta name="description" content="A cinematic birthday film in four acts: a beating heart you open with a tap, a rush of colour, a kinetic wish, and a tree that blooms into a heart of petals." />
   <meta name="theme-color" content="#f7e7dc" />
   <link rel="icon" type="image/png" href="/favicon.png" />
@@ -16,6 +16,10 @@
   <link rel="stylesheet" href="./birthday.css" />
 </head>
 <body>
+  <!-- The soundtrack: starts as soon as the page is ready (or on the first
+       touch, if the browser blocks autoplay with sound). Loops for the film. -->
+  <audio id="song" src="/audio/you-are-the-reason.mp3" preload="auto" loop autoplay></audio>
+
   <main class="scene">
 
     <!-- The tree world (Act 4). One canvas; it stays transparent until the
@@ -67,92 +71,91 @@
           <!-- aim line, inside the rig so it points straight at the heart -->
           <div class="aim" id="aim" aria-hidden="true"></div>
 
-          <!-- realistic recurve bow: wooden limbs, leather grip, a live string -->
           <svg class="bow" id="bow" viewBox="0 0 460 300" aria-hidden="true">
+            <!-- polished gold Cupid's bow: a heart curl on one tip, a spiral on
+                 the other, a sleeved grip and a fine dark string. The limbs
+                 bow TOWARD the target (local up, like the arrow); the string
+                 sits behind them: ends 40,230 / 420,230, nock rests at 230,232. -->
             <defs>
-              <linearGradient id="limb" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0"   stop-color="#4a2a1a" />
-                <stop offset=".18" stop-color="#6b3f24" />
-                <stop offset=".5"  stop-color="#8a5127" />
-                <stop offset=".82" stop-color="#6b3f24" />
-                <stop offset="1"   stop-color="#4a2a1a" />
+              <linearGradient id="goldTube" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0"   stop-color="#fff3c4" />
+                <stop offset=".3"  stop-color="#f3c35a" />
+                <stop offset=".65" stop-color="#d1922a" />
+                <stop offset="1"   stop-color="#8f5c10" />
               </linearGradient>
-              <linearGradient id="limbHi" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="rgba(255,214,160,.8)" />
-                <stop offset="1" stop-color="rgba(255,214,160,0)" />
+              <linearGradient id="goldGrip" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0"   stop-color="#fff0b8" />
+                <stop offset=".35" stop-color="#e9b34a" />
+                <stop offset=".75" stop-color="#b9781a" />
+                <stop offset="1"   stop-color="#7a4b0a" />
               </linearGradient>
-              <linearGradient id="grip" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stop-color="#2a1a10" />
-                <stop offset=".5" stop-color="#5a3822" />
-                <stop offset="1" stop-color="#2a1a10" />
-              </linearGradient>
+              <!-- the limbs + both curls, drawn once and stacked for a 3D tube -->
+              <path id="bowBody" fill="none" stroke-linecap="round" stroke-linejoin="round"
+                d="M230 250 C 160 250, 100 222, 70 162 C 52 124, 42 98, 40 70
+                   C 38 46, 28 28, 12 28 C -4 28, -8 48, 4 56 C 14 62, 26 54, 22 44 C 19 37, 10 38, 10 45
+                   M230 250 C 300 250, 360 222, 390 162 C 408 124, 418 98, 420 70
+                   C 404 58, 392 46, 393 33 C 394 20, 412 15, 421 28
+                   C 430 15, 449 19, 450 33 C 451 46, 438 58, 420 70" />
             </defs>
-            <!-- limb body (taper faked with two stacked strokes) -->
-            <path class="bow__limb" d="M34 96 C 118 168, 168 240, 230 252 C 292 240, 342 168, 426 96"
-                  fill="none" stroke="url(#limb)" stroke-width="13" stroke-linecap="round" />
-            <path class="bow__limbHi" d="M34 96 C 118 168, 168 240, 230 252 C 292 240, 342 168, 426 96"
-                  fill="none" stroke="url(#limbHi)" stroke-width="3" stroke-linecap="round" opacity=".7" />
-            <!-- recurve tip hooks -->
-            <path d="M34 96 C 22 82, 26 70, 40 66" fill="none" stroke="url(#limb)" stroke-width="8" stroke-linecap="round" />
-            <path d="M426 96 C 438 82, 434 70, 420 66" fill="none" stroke="url(#limb)" stroke-width="8" stroke-linecap="round" />
-            <!-- leather grip over the belly -->
-            <rect x="216" y="206" width="28" height="70" rx="9" fill="url(#grip)" />
-            <path d="M219 220h22 M219 236h22 M219 252h22" stroke="rgba(0,0,0,.35)" stroke-width="2" />
-            <!-- the string: two segments meeting at the nock (JS animates the nock).
-                 A warm taupe so the taut string actually reads against the cream. -->
-            <line class="bow__str" id="strL" x1="40" y1="70" x2="230" y2="96" stroke="#9a8068" stroke-width="2.2" stroke-linecap="round" />
-            <line class="bow__str" id="strR" x1="420" y1="70" x2="230" y2="96" stroke="#9a8068" stroke-width="2.2" stroke-linecap="round" />
-            <circle class="bow__serving" id="serving" cx="230" cy="96" r="4.5" fill="#6f5137" />
+            <!-- the body is drawn grip-down and mirrored here so it faces the target -->
+            <g transform="matrix(1 0 0 -1 0 300)">
+            <use href="#bowBody" stroke="#7a4a08" stroke-width="17" />
+            <use href="#bowBody" stroke="url(#goldTube)" stroke-width="13.5" />
+            <use href="#bowBody" stroke="#fff6d2" stroke-width="3.4" opacity=".75" transform="translate(-1.6 2.8)" />
+            <!-- sleeved grip with two raised rings -->
+            <rect x="196" y="238" width="68" height="24" rx="10" fill="url(#goldGrip)" stroke="#7a4a08" stroke-width="1.4" />
+            <rect x="200" y="254.5" width="60" height="4" rx="2" fill="#fff4cc" opacity=".7" />
+            <rect x="192" y="236" width="8" height="28" rx="3.5" fill="url(#goldGrip)" stroke="#7a4a08" stroke-width="1.2" />
+            <rect x="260" y="236" width="8" height="28" rx="3.5" fill="url(#goldGrip)" stroke="#7a4a08" stroke-width="1.2" />
+            </g>
+            <!-- the string: two segments meeting at the nock (JS animates the nock) -->
+            <line class="bow__str" id="strL" x1="40" y1="230" x2="230" y2="232" stroke="#4a3a30" stroke-width="2" stroke-linecap="round" />
+            <line class="bow__str" id="strR" x1="420" y1="230" x2="230" y2="232" stroke="#4a3a30" stroke-width="2" stroke-linecap="round" />
+            <circle class="bow__serving" id="serving" cx="230" cy="232" r="3.2" fill="#c9922e" />
           </svg>
 
-          <!-- the arrow: winged golden heart tip (Cupid), gold feather fletching -->
+          <!-- the arrow: pink arrowhead, gold shaft, pink feather fletching -->
           <svg class="arrow" id="arrow" viewBox="0 0 64 220" aria-hidden="true">
+            <!-- slim gold shaft, glossy pink arrowhead, three pairs of pink feathers -->
             <defs>
               <linearGradient id="shaft" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stop-color="#4a2c14" />
-                <stop offset=".5" stop-color="#8a5a2c" />
-                <stop offset="1" stop-color="#3e2410" />
+                <stop offset="0" stop-color="#a8700f" />
+                <stop offset=".45" stop-color="#ffe9a6" />
+                <stop offset="1" stop-color="#b07814" />
               </linearGradient>
-              <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#ffe38c" />
-                <stop offset=".45" stop-color="#f4a626" />
-                <stop offset="1" stop-color="#a85f0e" />
+              <linearGradient id="pinkHead" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffb3c9" />
+                <stop offset=".5" stop-color="#f2557f" />
+                <stop offset="1" stop-color="#c21f55" />
               </linearGradient>
-              <linearGradient id="feath" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#ff7f9c" />
-                <stop offset=".5" stop-color="#e6396a" />
-                <stop offset="1" stop-color="#a8154a" />
-              </linearGradient>
-              <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#ffffff" />
-                <stop offset="1" stop-color="#ffe0c4" />
+              <linearGradient id="feath" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ffa9c2" />
+                <stop offset=".55" stop-color="#f0507e" />
+                <stop offset="1" stop-color="#c8235a" />
               </linearGradient>
             </defs>
 
-            <!-- shaft (dark wood so it reads against the cream) -->
-            <rect x="29.4" y="30" width="5.2" height="168" rx="2.6" fill="url(#shaft)" />
+            <!-- shaft -->
+            <rect x="30.2" y="28" width="3.6" height="178" rx="1.8" fill="url(#shaft)" />
 
-            <!-- angel wings flanking the heart tip -->
-            <g class="arrow__wings">
-              <path class="wingL" d="M31 30 C 10 16, 2 20, 4 34 C 12 30, 20 32, 31 40 Z" fill="url(#wing)" stroke="rgba(196,132,58,.72)" stroke-width="1.2"/>
-              <path class="wingR" d="M33 30 C 54 16, 62 20, 60 34 C 52 30, 44 32, 33 40 Z" fill="url(#wing)" stroke="rgba(196,132,58,.72)" stroke-width="1.2"/>
+            <!-- arrowhead: a rounded pink triangle with a soft sheen -->
+            <path class="arrow__head" d="M32 3 C 34 3, 35 4.5, 36 6.5 L 47 31 C 48 34, 46 35.5, 43 34.5 L 32 31 L 21 34.5 C 18 35.5, 16 34, 17 31 L 28 6.5 C 29 4.5, 30 3, 32 3 Z" fill="url(#pinkHead)" stroke="#a5173f" stroke-width=".8" stroke-linejoin="round" />
+            <path d="M30.5 8 L 23 28" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55" />
+
+            <!-- fletching: three stacked pairs of rounded pink feathers, swept back -->
+            <g class="arrow__fletch" stroke="#b81d50" stroke-width=".7" stroke-linejoin="round">
+              <path d="M32 148 C 24 150, 16 158, 13 168 C 13 171, 15 172, 18 170 L 32 160 Z" fill="url(#feath)" />
+              <path d="M32 148 C 40 150, 48 158, 51 168 C 51 171, 49 172, 46 170 L 32 160 Z" fill="url(#feath)" />
+              <path d="M32 163 C 24 165, 16 173, 13 183 C 13 186, 15 187, 18 185 L 32 175 Z" fill="url(#feath)" />
+              <path d="M32 163 C 40 165, 48 173, 51 183 C 51 186, 49 187, 46 185 L 32 175 Z" fill="url(#feath)" />
+              <path d="M32 178 C 24 180, 16 188, 13 198 C 13 201, 15 202, 18 200 L 32 190 Z" fill="url(#feath)" />
+              <path d="M32 178 C 40 180, 48 188, 51 198 C 51 201, 49 202, 46 200 L 32 190 Z" fill="url(#feath)" />
             </g>
-
-            <!-- golden heart arrowhead (Cupid's love arrow) -->
-            <path class="arrow__head" d="M32 12 C 30 7, 22 6.5, 21.5 13 C 21 18, 27 22, 32 27 C 37 22, 43 18, 42.5 13 C 42 6.5, 34 7, 32 12 Z" fill="url(#gold)" stroke="#a5701a" stroke-width=".8" />
-            <ellipse cx="27" cy="13" rx="2.6" ry="1.7" fill="#fff" opacity=".8" style="mix-blend-mode:screen" />
-
-            <!-- gold feather fletching -->
-            <g class="arrow__fletch">
-              <path d="M32 150 C 16 156, 10 178, 15 200 C 24 194, 30 184, 32 176 Z" fill="url(#feath)" />
-              <path d="M32 150 C 48 156, 54 178, 49 200 C 40 194, 34 184, 32 176 Z" fill="url(#feath)" opacity=".92" />
-              <path d="M28 160l4 3 M26 170l6 3 M25 180l7 3" stroke="rgba(130,12,48,.45)" stroke-width="1" />
-              <path d="M36 160l-4 3 M38 170l-6 3 M39 180l-7 3" stroke="rgba(130,12,48,.45)" stroke-width="1" />
-            </g>
+            <path d="M24 156 C 21 159, 19 162, 17 166 M24 171 C 21 174, 19 177, 17 181 M24 186 C 21 189, 19 192, 17 196" stroke="#fff" stroke-width="1.1" stroke-linecap="round" fill="none" opacity=".45" />
             <!-- nock -->
-            <path d="M29 200 L32 205 L35 200" fill="none" stroke="#c9a25a" stroke-width="2" stroke-linecap="round"/>
+            <path d="M29 201 L32 206 L35 201" fill="none" stroke="#c9922e" stroke-width="2" stroke-linecap="round"/>
             <!-- invisible tip marker: JS measures it to land the head on the heart -->
-            <circle id="tip" cx="32" cy="9" r="0.6" fill="none" />
+            <circle id="tip" cx="32" cy="5" r="0.6" fill="none" />
           </svg>
       </div>
 
@@ -200,6 +203,7 @@
       <p class="wish__eyebrow" id="wEyebrow">More Blessings upon you love.</p>
       <div class="wish__heroWrap"><h1 class="wish__hero" id="wHero">Happy Birthday Hunie</h1></div>
       <span class="wish__rule" id="wRule"></span>
+      <p class="wish__msg" id="wMsg">I thank God for all these years he&rsquo;s been with you, watching over you and protecting you, ntakintu nayitura sibye kuyishimira gusa. You&rsquo;ve grown into a beautiful and strong woman although the journey wasn&rsquo;t that easy but here you are as another walking testimony. I wish you nothing more than God&rsquo;s Grace and more years to live happily and I will be there throughout all that time standing besides you as a witness of what God has done for you and also a Lover. I love you with all of my heart and dreams. Happy birthday Mi Reina&hearts;&#xFE0F;</p>
       <p class="wish__sub" id="wSub">here&rsquo;s to a year that blooms, I love you so much.</p>
     </div>
 
@@ -219,7 +223,7 @@
   </main>
 
   <!-- Accessible equivalent for reduced-motion + screen readers. -->
-  <p class="sr-only">Happy Birthday Hun. Here&rsquo;s to a wonderful year ahead.</p>
+  <p class="sr-only">Happy Birthday Hunie. I thank God for all these years he&rsquo;s been with you, watching over you and protecting you, ntakintu nayitura sibye kuyishimira gusa. You&rsquo;ve grown into a beautiful and strong woman although the journey wasn&rsquo;t that easy but here you are as another walking testimony. I wish you nothing more than God&rsquo;s Grace and more years to live happily and I will be there throughout all that time standing besides you as a witness of what God has done for you and also a Lover. I love you with all of my heart and dreams. Happy birthday Mi Reina. Here&rsquo;s to a year that blooms, I love you so much.</p>
 
   <script type="module" src="./birthday.js"></script>
 </body>

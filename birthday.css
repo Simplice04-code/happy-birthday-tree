@@ -140,7 +140,7 @@ body{
    JS from measured geometry; everything below is in the rig's own space. */
 .archery{
   position:absolute; top:0; left:0;    /* JS sets left/top so the grip anchors */
-  width:clamp(100px, 18vw, 168px);     /* smaller, daintier bow — delicate against the heart */
+  width:clamp(120px, 20vw, 196px);     /* gold Cupid's bow — big enough to show its heart + spiral curls */
   cursor:grab;
   -webkit-tap-highlight-color:transparent;
   touch-action:none;                   /* we own the drag gesture */
@@ -168,7 +168,7 @@ body{
 .arrow{
   position:absolute; left:0; right:0; margin-inline:auto;
   bottom:36%;                          /* JS re-anchors the tail to the nock */
-  width:17.5%; height:auto;
+  width:21%; height:auto;
   overflow:visible;
   will-change:transform;
   filter:drop-shadow(0 5px 7px rgba(90,40,15,.36));
@@ -333,10 +333,16 @@ body{
 /* ============================================================
    ACT 4 — THE HAND-LETTERED WISH (over the tree)
    ============================================================ */
+/* Top-left text column. The tree measures this box (birthday.js buildScene)
+   and grows beside it on wide screens, or below it on tall ones, so the
+   message never sits on top of the blossoms. */
 .wish{
   position:absolute;
-  left:5.5%; bottom:10%;
-  max-width:46%;
+  left:4.5%; top:5%;
+  width:42%;
+  /* everything inside is sized in em off this one value, which birthday.js
+     (fitWish) grows until the block reaches almost to the bottom */
+  font-size:16px;
   z-index:6;
   pointer-events:none;
   color:var(--ink);
@@ -346,15 +352,15 @@ body{
 }
 .wish.is-in{ visibility:visible; }
 .wish::before{
-  content:""; position:absolute; inset:-18% -24% -24% -16%;
-  background:radial-gradient(84% 98% at 34% 52%, rgba(255,250,243,.94), rgba(255,250,243,.6) 48%, rgba(255,250,243,0) 80%);
+  content:""; position:absolute; inset:-16% -16% -20% -16%;
+  background:radial-gradient(closest-side at 50% 50%, rgba(255,250,243,.94), rgba(255,250,243,.72) 55%, rgba(255,250,243,0) 100%);
   z-index:-1; opacity:0; transition:opacity 1s ease;
 }
 .wish.is-in::before{ opacity:1; }
 .wish__eyebrow{
   font-family:"Cormorant Garamond", Georgia, serif;
   font-style:italic; font-weight:600;
-  font-size:clamp(13px, 3.2vw, 24px);
+  font-size:1.15em;
   letter-spacing:.05em; color:#9c4f63;
   text-shadow:0 1px 2px #fff8f1, 0 0 8px rgba(255,248,241,.95);
 }
@@ -367,13 +373,13 @@ body{
 .wish__heroWrap::after{
   content:"\2726";
   position:absolute; right:-1%; top:-14%;
-  font-size:clamp(15px, 3.6vw, 32px);
+  font-size:1.5em;
   color:#ffe1a0; text-shadow:0 0 12px rgba(255,205,120,.95);
   opacity:0; pointer-events:none;
 }
 .wish__hero{
   font-family:"Great Vibes", cursive; font-weight:400;
-  font-size:clamp(40px, 9.6vw, 86px);
+  font-size:3.4em;
   line-height:.98; margin:-.02em 0 .06em;
   /* one consistent rose, top-lit — every letter reads the same (no per-glyph
      colour shift, which is what made the old rose→gold version look messy).
@@ -388,28 +394,38 @@ body{
   transform-origin:8% 60%;             /* breathe from the start of the line */
 }
 .wish__rule{
-  display:block; width:clamp(46px, 13vw, 110px); height:2px;
+  display:block; width:5.5em; height:2px;
   margin:.12em 0 .48em;
   background:linear-gradient(90deg, var(--gold-2), rgba(232,162,61,0));
   box-shadow:0 0 8px rgba(255,247,240,.9);
   transform-origin:left center;
 }
+.wish__msg{
+  font-family:"Cormorant Garamond", Georgia, serif;
+  font-weight:500; font-style:italic;
+  font-size:1em;
+  line-height:1.5; letter-spacing:.01em; color:#6a3442;
+  margin:0 0 .7em;
+  text-shadow:0 1px 2px #fff8f1, 0 0 8px rgba(255,248,241,.98);
+}
 .wish__sub{
   font-family:"Cormorant Garamond", Georgia, serif;
-  font-weight:600; font-size:clamp(12px, 2.9vw, 20px);
+  font-weight:600; font-size:1.1em;
   letter-spacing:.03em; color:#6e3f4a;
   text-shadow:0 1px 2px #fff8f1, 0 0 8px rgba(255,248,241,.98);
 }
-.wish__eyebrow, .wish__rule, .wish__sub{
+.wish__eyebrow, .wish__rule, .wish__msg, .wish__sub{
   opacity:0; transform:translateY(12px); filter:blur(5px);
   transition:opacity .8s ease, transform .9s var(--ease-out), filter .8s ease;
 }
 .wish__rule{ transform:translateY(12px) scaleX(.3); }
 .wish.is-in .wish__eyebrow,
+.wish.is-in .wish__msg,
 .wish.is-in .wish__sub{ opacity:1; transform:translateY(0); filter:blur(0); }
 .wish.is-in .wish__rule{ opacity:1; transform:translateY(0) scaleX(1); }
 .wish.is-in .wish__rule{ transition-delay:1.35s; }
-.wish.is-in .wish__sub{  transition-delay:1.55s; }
+.wish.is-in .wish__msg{  transition-delay:1.55s; transition-duration:1.4s, 1.4s, 1.4s; }
+.wish.is-in .wish__sub{  transition-delay:2.6s; }
 .wish.is-in .wish__hero{
   animation:write 1.2s cubic-bezier(.62,.04,.24,1) .35s forwards,
             wishBreath 4s ease-in-out 1.9s infinite;
@@ -423,6 +439,14 @@ body{
 @keyframes hlin{ from{ opacity:0; transform:scale(.86); } to{ opacity:.92; transform:scale(1); } }
 @keyframes hlpulse{ 0%,100%{ opacity:.72; } 50%{ opacity:1; } }
 @keyframes twk{ 0%,100%{ opacity:0; transform:scale(.5) rotate(-12deg); } 45%{ opacity:1; transform:scale(1.05) rotate(16deg); } }
+
+/* tall screens (phones, portrait tablets): the text spans the top and the
+   tree grows underneath it. Matches the JS `wide` test (W/H > 1.2). */
+@media (max-aspect-ratio: 6/5){
+  .wish{ left:6%; right:6%; top:3.5%; width:auto; }
+  .wish__hero{ font-size:2.9em; }
+  .wish__msg{ line-height:1.42; }
+}
 
 /* ============================================================
    REPLAY
@@ -466,7 +490,7 @@ body{
    ============================================================ */
 @media (prefers-reduced-motion: reduce){
   .hero, .flood, .field, .bloom, .hero__ring{ display:none !important; }
-  .wish__eyebrow, .wish__rule, .wish__sub{ opacity:1; transform:none; filter:none; transition:none; }
+  .wish__eyebrow, .wish__rule, .wish__msg, .wish__sub{ opacity:1; transform:none; filter:none; transition:none; }
   .wish__hero{ clip-path:none; filter:drop-shadow(0 0 5px rgba(255,252,248,.98)) drop-shadow(0 2px 4px rgba(130,18,55,.5)) drop-shadow(0 4px 14px rgba(150,28,70,.32)); }
   .wish.is-in .wish__hero{ animation:none; }
   .wish.is-in .wish__heroWrap::before{ animation:none; opacity:.9; }
