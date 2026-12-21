@@ -860,6 +860,7 @@ function fire(){
   played = true;
   drawing = false;
   stopBeat();
+  startSong();          // the release (finger lift / mouse up / key) counts as a gesture on phones
   cue('release'); cue('whoosh');
   filmTL = buildFilm(shotGeom());
   filmTL.play(0);
@@ -947,18 +948,21 @@ function resetAll(){
 
 /* ============================================================
    SOUNDTRACK — plays from the moment the page is ready. Browsers may block
-   sound before the visitor interacts; if so it starts on the very first
-   touch / click / key (at the latest, when they grab the bow).
+   sound before the visitor interacts; if so it starts on her first gesture.
+   Phones only accept the END of a touch (finger lift) as that gesture, not
+   the touch itself, so we listen for pointerup/touchend too — and releasing
+   the bow (fire) starts it directly.
    ============================================================ */
 const song = $('song');
+let userPaused = false;           // she paused it herself: don't restart behind her back
 function startSong(e){
-  if (!song || !song.paused) return;
+  if (!song || !song.paused || userPaused) return;
   if (e && e.target && e.target.closest && e.target.closest('#player')) return;   // the player handles its own taps
   song.volume = 0.8;
   const p = song.play();
   if (p && p.catch) p.catch(() => {});
 }
-const UNLOCK = ['pointerdown', 'touchstart', 'keydown', 'click'];
+const UNLOCK = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'];
 if (song && !isRecord){
   UNLOCK.forEach((ev) => window.addEventListener(ev, startSong, { capture: true, passive: true }));
   song.addEventListener('playing', () => UNLOCK.forEach((ev) => window.removeEventListener(ev, startSong, true)), { once: true });
@@ -1028,8 +1032,8 @@ if (player && song && !isRecord){
   buildWave();
   player.classList.add('is-waiting');
   plPlay.addEventListener('click', () => {
-    if (song.paused || song.ended){ const p = song.play(); if (p && p.catch) p.catch(() => {}); }
-    else song.pause();
+    if (song.paused || song.ended){ userPaused = false; const p = song.play(); if (p && p.catch) p.catch(() => {}); }
+    else { userPaused = true; song.pause(); }
   });
   plLoop.addEventListener('click', () => { song.loop = !song.loop; syncLoop(); });
   plSeek.addEventListener('input', () => { seeking = true; paintProgress(); });
